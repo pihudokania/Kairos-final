@@ -293,12 +293,23 @@ export function celebrateMission(m, levelUp) {
 export const celebrateLevel = () => celebrate(`Level ${K.level()}`, `You have ${K.xp()} XP. Keep going.`);
 
 /* ---------- Account ---------- */
+const EYE = '<svg viewBox="0 0 24 24" aria-hidden="true"><path d="M2 12s3.6-6.5 10-6.5S22 12 22 12s-3.6 6.5-10 6.5S2 12 2 12Z"/><circle cx="12" cy="12" r="2.8"/><path class="slash" d="M4 4l16 16"/></svg>';
+const passwordField = (id, label, attributes) => `<div class="field"><label for="${id}">${label}</label><div class="password"><input id="${id}" type="password" ${attributes} maxlength="200" required><button type="button" class="eye" data-do="show-password" aria-controls="${id}" aria-label="Show password" aria-pressed="false">${EYE}</button></div></div>`;
+export function showPassword(_, button) {
+  const input = button.previousElementSibling;
+  const show = input.type === 'password';
+  input.type = show ? 'text' : 'password';
+  button.setAttribute('aria-pressed', show);
+  button.setAttribute('aria-label', show ? 'Hide password' : 'Show password');
+  input.focus();
+}
+
 export function openAccount() {
   const user = app.user();
   $('#popup').innerHTML = `<form data-form="goal"><h2>Account</h2><p class="muted">Signed in as ${esc(user.email)}</p>
       <label>Daily focus goal, in minutes<input id="goal" type="number" min="15" max="960" step="5" value="${S.goal}" required></label><div class="row"><button class="main">Save goal</button><button type="button" data-do="signout">Sign out</button><button type="button" class="link" data-do="popup-close">Close</button></div></form>
-    <details><summary>Change password</summary><form data-form="password"><label>Current password<input id="password-now" type="password" autocomplete="current-password" required></label><label>New password, at least 8 characters<input id="password-next" type="password" autocomplete="new-password" minlength="8" maxlength="200" required></label><p class="bad" data-error role="alert"></p><button>Change password</button></form></details>
-    <details><summary>Delete account</summary><form data-form="delete-account"><p>This permanently deletes your account, missions and history. It can't be undone.</p><label>Your password<input id="password-delete" type="password" autocomplete="current-password" required></label><p class="bad" data-error role="alert"></p><button class="bad">Delete my account</button></form></details>`;
+    <details><summary>Change password</summary><form data-form="password">${passwordField('password-now', 'Current password', 'autocomplete="current-password"')}${passwordField('password-next', 'New password, at least 8 characters', 'autocomplete="new-password" minlength="8"')}<p class="bad" data-error role="alert"></p><button>Change password</button></form></details>
+    <details><summary>Delete account</summary><form data-form="delete-account"><p>This permanently deletes your account, missions and history. It can't be undone.</p>${passwordField('password-delete', 'Your password', 'autocomplete="current-password"')}<p class="bad" data-error role="alert"></p><button class="bad">Delete my account</button></form></details>`;
   $('#popup').showModal();
 }
 
@@ -306,7 +317,7 @@ export function openAuth(mode) {
   const signup = mode === 'register';
   $('#popup').innerHTML = `<form data-form="auth" data-mode="${mode}"><h2>${signup ? 'Create your account' : 'Sign in'}</h2>
     <label>Email<input id="auth-email" type="email" autocomplete="email" maxlength="254" required></label>
-    <label>Password${signup ? ', at least 8 characters' : ''}<input id="auth-password" type="password" autocomplete="${signup ? 'new-password' : 'current-password'}" ${signup ? 'minlength="8"' : ''} maxlength="200" required></label>
+    ${signup ? passwordField('auth-password', 'Password, at least 8 characters', 'autocomplete="new-password" minlength="8"') : passwordField('auth-password', 'Password', 'autocomplete="current-password"')}
     ${signup ? '<p class="small muted">Keep this password safe. Kairos can\'t reset it by email yet.</p>' : ''}
     <p class="bad" data-error role="alert"></p><div class="row"><button class="main">${signup ? 'Create account' : 'Sign in'}</button><button type="button" data-do="popup-close">Cancel</button></div>
     <button type="button" class="link" data-do="${signup ? 'signin' : 'signup'}">${signup ? 'I already have an account' : 'Create an account instead'}</button></form>`;

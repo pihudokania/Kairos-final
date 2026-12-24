@@ -185,6 +185,7 @@ const actions = {
   signup: () => D.openAuth('register'),
   signin: () => D.openAuth('login'),
   account: D.openAccount,
+  'show-password': D.showPassword,
   demo() {
     setState(sampleState());
     ui.demo = true;

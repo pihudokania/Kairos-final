@@ -1,7 +1,7 @@
 // Each function returns the HTML of one screen. Text typed by people goes through esc().
 import * as K from './logic.js';
 import { S } from './logic.js';
-import { bar, clock, COLOURS, dateLabel, dayName, dot, duration, esc, hourName, hoursBetween, moodOf, tabs, when } from './ui.js';
+import { bar, clock, COLOURS, dateLabel, dayName, dot, duration, esc, headlineTime, hourName, hoursBetween, longDuration, moodOf, tabs, when } from './ui.js';
 
 export const ui = { tab: 'today', filter: 'all', day: 0, delay: 0, open: new Set(), demo: false, story: 14 };
 
@@ -44,7 +44,7 @@ function advice(a) {
   }
   if (a.last) {
     const now = a.last.t - a.now < K.SLOT;
-    return { mission: a.last.mission, title: now ? 'Start now' : `Start by ${when(a.last.t)}`, wait: now ? '' : duration((a.last.t - a.now) / K.MIN), text: `${now ? 'You need every free hour from here' : 'Begin later and something will miss its deadline'}. First up: ${esc(a.last.mission.n)}, due ${when(a.last.mission.due)}.` };
+    return { mission: a.last.mission, title: now ? 'Start now' : `Start by ${headlineTime(a.last.t)}`, wait: now ? '' : longDuration((a.last.t - a.now) / K.MIN), text: `${now ? 'You need every free hour from here' : 'Begin later and something will miss its deadline'}. First up: ${esc(a.last.mission.n)}, due ${when(a.last.mission.due)}.` };
   }
   if (overdue) return { mission: overdue, title: `${esc(overdue.n)} is overdue`, text: 'Finish it, or edit it in Missions to set a new deadline.' };
   return { title: "You're clear", text: 'No work is waiting. Add your next assignment to see when to start it.' };
@@ -77,10 +77,10 @@ function today() {
     return `<div class="item">${dot(m)}<div><h3>${esc(m.n)}</h3><p class="small muted">Due ${when(m.due)}, ${duration(K.missionLeft(m))} left</p></div><b class="${tone}">${label}</b></div>`;
   });
   return `${top}
-    <div class="card first"><h2>Next three days</h2><div class="days">${[0, 1, 2].map((d) => dayRow(d, a, blocks)).join('')}
+    <div class="grid wide-left"><div class="card"><h2>Next three days</h2><div class="days">${[0, 1, 2].map((d) => dayRow(d, a, blocks)).join('')}
       <div class="day axis"><span></span><div><span>6 AM</span><span>Noon</span><span>6 PM</span><span>12 AM</span></div></div></div>
       <p class="small muted">The lower the <span class="by-day">sun</span><span class="by-night">moon</span> above, the less spare time you have. Here, grey is free time, colour is planned work and the thin line is now.</p></div>
-    <div class="card"><h2>Due next</h2>${next.join('') || '<p class="muted">Nothing is due.</p>'}</div>`;
+    <div class="card"><h2>Due next</h2>${next.join('') || '<p class="muted">Nothing is due.</p>'}</div></div>`;
 }
 
 /* ---------- Missions ---------- */
@@ -118,7 +118,7 @@ function missions() {
   const empty = S.M.length ? 'No missions match this filter.' : 'No missions yet. Add your next assignment to get started.';
   return `<div class="row between"><h1>Missions</h1><button class="main" data-do="new">New mission</button></div>
     ${tabs('filter', [['all', 'All'], ['critical', 'Critical'], ['active', 'In progress'], ['pending', 'Not started'], ['done', 'Accomplished']], ui.filter)}
-    ${list.map((m) => missionCard(m, a)).join('') || `<div class="card muted">${empty}</div>`}`;
+    ${list.length ? `<div class="grid ${list.length > 1 ? 'halves' : ''}">${list.map((m) => missionCard(m, a)).join('')}</div>` : `<div class="card empty"><p class="big">${S.M.length ? 'Nothing here' : 'A clear horizon'}</p><p class="muted">${empty}</p></div>`}`;
 }
 
 /* ---------- Plan ---------- */
@@ -186,13 +186,13 @@ function progress() {
     else tip = 'A normal 25 minute session fits.';
   }
   return `<h1>Momentum ${K.momentum()}</h1><p class="lead">Out of 100. 70 points for focus in the last few days against your ${duration(S.goal)} daily goal, 30 for active days this week.</p>
-    <div class="card"><h2>Today's signal</h2>
+    <div class="grid wide-left"><div class="card"><h2>Today's signal</h2>
       ${signal('Focus', (focus / S.goal) * 100, duration(focus), `of your ${duration(S.goal)} goal today`)}
       ${signal('Urgency', worst * 100, worst > 9.99 ? 'Max' : `${Math.round(worst * 100)}%`, 'of free time needed by your tightest deadline')}
       ${signal('Progress', steps.length ? (done / steps.length) * 100 : 0, `${done}/${steps.length}`, 'steps finished in active missions')}
       ${signal('Outlook', a.upcoming.length ? (fits / a.upcoming.length) * 100 : 100, `${fits}/${a.upcoming.length}`, 'missions that fit before their deadline')}</div>
-    <div class="card"><h2>How's your energy?</h2><div class="tabs flat">${['Drained', 'Low', 'Okay', 'Good', 'Sharp'].map((name, i) => `<button data-do="energy" data-value="${i + 1}" aria-pressed="${energy === i + 1}">${name}</button>`).join('')}</div>${tip && `<p class="tip">${tip}</p>`}</div>
-    <div class="card"><h2>Track record</h2><div class="row stats"><p><span class="big">${K.onTime().length} of ${K.doneMissions().length}</span><br><span class="muted">missions on time</span></p><p><span class="big">${K.streak()}</span><br><span class="muted">day streak</span></p></div></div>`;
+    <div class="stack"><div class="card"><h2>How's your energy?</h2><div class="tabs flat">${['Drained', 'Low', 'Okay', 'Good', 'Sharp'].map((name, i) => `<button data-do="energy" data-value="${i + 1}" aria-pressed="${energy === i + 1}">${name}</button>`).join('')}</div>${tip && `<p class="tip">${tip}</p>`}</div>
+    <div class="card"><h2>Track record</h2><div class="row stats"><p><span class="big">${K.onTime().length} of ${K.doneMissions().length}</span><br><span class="muted">missions on time</span></p><p><span class="big">${K.streak()}</span><br><span class="muted">day streak</span></p></div></div></div></div>`;
 }
 
 function insights() {
@@ -208,8 +208,8 @@ function insights() {
     : `Steps take ${K.pace().toFixed(2)} times as long as you guess. Every plan allows for it.`;
   return `<h1>${duration(week.reduce((sum, d) => sum + d.min, 0))} of focus this week</h1>
     <p class="lead">${before ? `${duration(before)} the week before. ` : ''}${S.L.length ? `You do ${peak.share}% of your work between ${hourName(peak.from)} and ${hourName(peak.from + 2)}.` : 'Log a focus session to see your patterns.'}</p>
-    <div class="card"><div class="week">${week.map((d) => `<div><span>${duration(d.min)}</span><i style="height:${(d.min / most) * 140}px"></i>${d.name}</div>`).join('')}</div></div>
-    <div class="card"><h2>Your guess against real time</h2><p class="muted">${note}</p>${steps.slice(-4).reverse().map(compare).join('')}</div>`;
+    <div class="grid halves"><div class="card"><h2>Focus by day</h2><div class="week">${week.map((d) => `<div><span>${duration(d.min)}</span><i style="height:${(d.min / most) * 140}px"></i>${d.name}</div>`).join('')}</div></div>
+    <div class="card"><h2>Your guess against real time</h2><p class="muted">${note}</p>${steps.slice(-4).reverse().map(compare).join('')}</div></div>`;
 }
 
 function daySummary(offset) {
@@ -234,8 +234,8 @@ function reflection() {
   const note = (offset) => S.notes[K.dayKey(K.at(offset))] || '';
   const past = [-1, -2, -3, -4, -5, -6, -7].map((d) => `<div class="item"><div><h3>${dayName(K.at(d)).replace(/^./, (c) => c.toUpperCase())}</h3><p class="muted">${daySummary(d)}${note(d) ? `<br>Your note: ${esc(note(d))}` : ''}</p></div></div>`);
   return `<h1>Today's reflection</h1><p class="lead">${daySummary(0)}</p>
-    <div class="card"><label for="note"><h2>Your note</h2></label><textarea id="note" rows="3" maxlength="2000" placeholder="What helped, what got in the way">${esc(note(0))}</textarea><button class="main" data-do="note">Save note</button></div>
-    <div class="card"><h2>Tomorrow, if you stop here today</h2>${tomorrow.map((b) => `<div class="item"><b class="time">${clock(b.start)}</b><div>${esc(b.mission.n)}, ${duration((b.end - b.start) / K.MIN)}</div></div>`).join('') || '<p class="muted">Tomorrow is free.</p>'}</div>
+    <div class="grid halves"><div class="card"><label for="note"><h2>Your note</h2></label><textarea id="note" rows="3" maxlength="2000" placeholder="What helped, what got in the way">${esc(note(0))}</textarea><button class="main" data-do="note">Save note</button></div>
+    <div class="card"><h2>Tomorrow, if you stop here today</h2>${tomorrow.map((b) => `<div class="item"><b class="time">${clock(b.start)}</b><div>${esc(b.mission.n)}, ${duration((b.end - b.start) / K.MIN)}</div></div>`).join('') || '<p class="muted">Tomorrow is free.</p>'}</div></div>
     <div class="card"><h2>Earlier days</h2>${past.join('')}</div>`;
 }
 
