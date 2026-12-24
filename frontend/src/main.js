@@ -7,7 +7,7 @@ import { sampleState } from './sample.js';
 import { currentSky, landing, pageOf, PAGES, screen, storyHtml, ui, whatifLabel, whatifResult } from './views.js';
 import * as D from './dialogs.js';
 import { startTheme, switchTheme, theme } from './theme.js';
-import { $, confetti, esc, fitSky, hideToast, paintSky, SKY, toast } from './ui.js';
+import { $, esc, fitSky, hideToast, paintSky, SKY, toast } from './ui.js';
 
 let user = null;
 let saveStatus = '';
@@ -253,8 +253,7 @@ const actions = {
       render();
     }
     hideToast();
-  },
-  confetti
+  }
 };
 
 document.addEventListener('click', (e) => {

@@ -238,8 +238,7 @@ details .row { margin-top: 14px; }
 #note { margin-block: 12px; }
 label h2 { display: inline; }
 .awards { display: grid; grid-template-columns: repeat(auto-fill, minmax(min(100%, 250px), 1fr)); gap: 26px; }
-.award { display: flex; align-items: center; gap: 14px; padding: 0; border: 0; background: none; text-align: left; font-weight: 400; }
-.award:disabled { opacity: 1; }
+.award { display: flex; align-items: center; gap: 14px; }
 .ring { flex: none; display: grid; place-items: center; width: 68px; height: 68px; border-radius: 50%; font-size: 14px; }
 .ring b { display: grid; place-items: center; width: 52px; height: 52px; border-radius: 50%; background: var(--card); }
 .won .ring b { background: #ffc64f; color: #2b1433; }
@@ -324,7 +323,6 @@ form .link { justify-self: start; }
 #toast.on { display: flex; animation: toast-in 0.25s ease-out; }
 #toast span { padding-right: 8px; }
 #toast button { background: #5a4574; border-color: transparent; }
-.confetti { position: fixed; top: -16px; z-index: 99; width: 10px; height: 16px; pointer-events: none; animation: fall 2.4s ease-in forwards; }
 
 /* ---------- Motion. `enter` is only on the page just after moving to it. ---------- */
 .enter .bar i, .enter .track .work { animation: grow-x 0.6s cubic-bezier(0.2, 0.8, 0.2, 1) backwards; }
@@ -346,7 +344,6 @@ dialog[open]::backdrop { animation: fade 0.2s ease-out; }
 @keyframes pop { from { opacity: 0; transform: scale(0.94) translateY(12px); } }
 @keyframes fade { from { opacity: 0; } }
 @keyframes toast-in { from { opacity: 0; transform: translate(-50%, 16px); } }
-@keyframes fall { to { transform: translateY(108vh) rotate(700deg); } }
 @media (prefers-reduced-motion: reduce) {
   *, *::before, *::after, *::backdrop { animation: none !important; transition: none !important; }
 }
