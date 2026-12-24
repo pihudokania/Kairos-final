@@ -139,7 +139,7 @@ body[data-mood='dusk'] header .crisis { background: var(--main); border-color: v
 }
 @media (max-width: 520px) {
   #save-status { order: 4; flex-basis: 100%; text-align: right; }
-  #save-status:empty { display: none; }
+  #save-status.quiet { display: none; }
   .logo { font-size: 0; gap: 0; }
   header .right { gap: 5px; }
   header .right button { padding-inline: 8px; font-size: 15px; }
