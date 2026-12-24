@@ -1,7 +1,7 @@
 // The pop-ups: focus timer, crisis planner, mission form and account.
 import * as K from './logic.js';
 import { S } from './logic.js';
-import { $, confetti, duration, esc, fitSky, paintSky, SKY, toast, when } from './ui.js';
+import { $, duration, esc, fitSky, paintSky, SKY, toast, when } from './ui.js';
 import { api } from './api.js';
 import { ui } from './views.js';
 
@@ -66,7 +66,6 @@ function tick() {
     focus.elapsed = total;
     focus.since = null;
     remember();
-    confetti();
     toast('Session complete. Save it to update your plan.');
   }
   const left = Math.ceil((total - used) / 1000);
@@ -278,7 +277,6 @@ export function submitMission(form) {
 function celebrate(title, text) {
   $('#popup').innerHTML = `<div class="party"><div class="sunrise"><div class="sun"></div><div class="sea"></div></div><h2>${title}</h2><p>${text}</p><button class="main" data-do="popup-close">Nice</button></div>`;
   if (!$('#popup').open) $('#popup').showModal();
-  confetti();
 }
 function headStart(ms) {
   if (ms >= 2 * K.DAY) return `${Math.floor(ms / K.DAY)} days early`;

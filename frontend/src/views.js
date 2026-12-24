@@ -258,7 +258,7 @@ function awards() {
   ];
   const badge = ([name, how, value, goal]) => {
     const won = value >= goal;
-    return `<button class="award ${won ? 'won' : ''}" ${won ? 'data-do="confetti"' : 'disabled'}><span class="ring" style="background:conic-gradient(var(--accent) ${Math.min(1, value / goal) * 360}deg, var(--line) 0)"><b>${won ? 'Won' : `${Math.floor((value / goal) * 100)}%`}</b></span><span><b>${name}</b><br><span class="small muted">${how}. ${won ? '' : `${value} of ${goal} so far.`}</span></span></button>`;
+    return `<div class="award ${won ? 'won' : ''}"><span class="ring" style="background:conic-gradient(var(--accent) ${Math.min(1, value / goal) * 360}deg, var(--line) 0)"><b>${won ? 'Won' : `${Math.floor((value / goal) * 100)}%`}</b></span><span><b>${name}</b><br><span class="small muted">${how}. ${won ? '' : `${value} of ${goal} so far.`}</span></span></div>`;
   };
   return `<h1>Level ${level}</h1><p class="lead">${xp} XP, ${to - xp} to level ${level + 1}. You earn 1 per focus minute, 20 per finished step and 100 per mission finished on time.</p>${bar(((xp - from) / (to - from)) * 100)}
     <div class="card awards">${list.map(badge).join('')}</div>`;

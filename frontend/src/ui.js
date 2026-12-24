@@ -83,14 +83,3 @@ export function hideToast() {
   $('#toast').classList.remove('on');
   document.body.append($('#toast'));
 }
-
-export function confetti() {
-  if (matchMedia('(prefers-reduced-motion: reduce)').matches) return;
-  for (let i = 0; i < 50; i++) {
-    const piece = document.createElement('i');
-    piece.className = 'confetti';
-    piece.style.cssText = `left:${Math.random() * 100}%;background:${COLOURS[i % 6]};animation-delay:${Math.random() * 0.5}s`;
-    (document.querySelector('dialog[open]') || document.body).append(piece);
-    setTimeout(() => piece.remove(), 3200);
-  }
-}
