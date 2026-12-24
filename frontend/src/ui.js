@@ -23,6 +23,20 @@ export function dayName(t) {
   const far = Math.abs(days) > 300;
   return new Date(t).toLocaleDateString('en-GB', { weekday: 'short', day: 'numeric', month: 'short', ...(far && { year: 'numeric' }) });
 }
+/** For waits that can be days long: "2 days 19h" instead of "67h 32m". */
+export function longDuration(minutes) {
+  const days = Math.floor(minutes / 1440);
+  if (!days) return duration(minutes);
+  const hours = Math.floor((minutes % 1440) / 60);
+  return `${days} ${days === 1 ? 'day' : 'days'}${hours ? ` ${hours}h` : ''}`;
+}
+/** Short enough for a headline: "8:15 PM today", "Sunday 12:00 PM" or "12:00 PM 9 Jan". */
+export function headlineTime(t) {
+  const days = Math.round((startOfDay(t) - at(0)) / DAY);
+  if (days < 2) return `${clock(t)} ${dayName(t)}`;
+  if (days < 7) return `${dateLabel(t, { weekday: 'long' })} ${clock(t)}`;
+  return `${clock(t)} ${dateLabel(t, { day: 'numeric', month: 'short' })}`;
+}
 export const when = (t) => `${clock(t)} ${dayName(t)}`;
 export const dateLabel = (t, options) => new Date(t).toLocaleDateString('en-GB', options);
 export const hoursBetween = (a, b) => Math.round((b - a) / HOUR);

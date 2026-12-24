@@ -25,13 +25,16 @@ const themeButton = () => {
   return `<button class="theme" data-do="theme" aria-label="${label}" title="${label}"><svg viewBox="0 0 24 24" aria-hidden="true">${ICONS[theme()]}</svg></button>`;
 };
 
+// Phones only show the save status when something needs attention.
+const quiet = () => (['', 'Saved', 'Saving'].includes(saveStatus) ? 'quiet' : '');
+
 function header() {
   if (!S) return `<div class="wrap"><button class="logo" data-do="home">${LOGO}Kairos</button><div class="row right">${themeButton()}<button data-do="signin">Sign in</button></div></div>`;
   const page = pageOf(ui.tab);
   const account = ui.demo ? '<button data-do="leave-demo">Leave demo</button>' : '<button data-do="account">Account</button>';
   return `<div class="wrap"><button class="logo" data-do="go" data-value="today">${LOGO}Kairos</button>
     <nav aria-label="Main">${PAGES.map(([key, name]) => `<button data-do="go" data-value="${key}" ${page === key ? 'aria-current="page"' : ''}>${name}</button>`).join('')}</nav>
-    <div class="row right"><span id="save-status" class="small muted" role="status">${esc(saveStatus)}</span><button data-do="focus">Focus</button><button class="crisis" data-do="crisis">Crisis</button>${account}${themeButton()}</div></div>`;
+    <div class="row right"><span id="save-status" class="small muted ${quiet()}" role="status">${esc(saveStatus)}</span><button data-do="focus">Focus</button><button class="crisis" data-do="crisis">Crisis</button>${account}${themeButton()}</div></div>`;
 }
 
 /** `entering` plays the page's opening animation. Small updates skip it. */
@@ -73,7 +76,10 @@ for (const type of ['pointerdown', 'keydown']) document.addEventListener(type, (
 
 function showStatus(text) {
   saveStatus = text;
-  if ($('#save-status')) $('#save-status').textContent = text;
+  const el = $('#save-status');
+  if (!el) return;
+  el.textContent = text;
+  el.classList.toggle('quiet', Boolean(quiet()));
 }
 
 /** Every change to the data goes through here: undo copy, save, redraw. */
@@ -185,6 +191,7 @@ const actions = {
   signup: () => D.openAuth('register'),
   signin: () => D.openAuth('login'),
   account: D.openAccount,
+  'show-password': D.showPassword,
   demo() {
     setState(sampleState());
     ui.demo = true;
