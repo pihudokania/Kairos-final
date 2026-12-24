@@ -35,10 +35,11 @@ export const tabs = (action, items, current) =>
 
 /* ---------- The sky ----------
    The app's main signal: the lower the sun, the less spare time is left.
+   In dark mode the same element is drawn as a moon.
    mood is 'day' (on track), 'gold' (tight) or 'dusk' (risky or too late).
    fall is 0 with the sun high, 1 on the horizon, and more once it has set. */
 export const SKY = `<div class="air day"></div><div class="air gold"></div><div class="air dusk"></div>
-  <div class="sun"></div><div class="sea"><div class="air day"></div><div class="air gold"></div><div class="air dusk"></div>
+  <div class="stars"></div><div class="sun"></div><div class="sea"><div class="air day"></div><div class="air gold"></div><div class="air dusk"></div>
   <div class="glints">${'<i></i>'.repeat(6)}</div></div>`;
 export const moodOf = (load) => (load > 0.85 ? 'dusk' : load > 0.6 ? 'gold' : 'day'); // same limits as the status labels
 export function paintSky(sky, { mood, fall }, page = sky.parentElement) {

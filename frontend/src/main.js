@@ -6,6 +6,7 @@ import * as sync from './sync.js';
 import { sampleState } from './sample.js';
 import { currentSky, landing, pageOf, PAGES, screen, storyHtml, ui, whatifLabel, whatifResult } from './views.js';
 import * as D from './dialogs.js';
+import { startTheme, switchTheme, theme } from './theme.js';
 import { $, confetti, esc, fitSky, hideToast, paintSky, SKY, toast } from './ui.js';
 
 let user = null;
@@ -15,13 +16,22 @@ let before = null; // copy of the data before the last change, for Undo
 /* ---------- Drawing ---------- */
 const LOGO = '<svg width="28" height="28" viewBox="0 0 28 28" aria-hidden="true"><circle cx="14" cy="14" r="14" fill="#ffbe3d"/><path d="M0 16a14 14 0 0 0 28 0q-7-5-14 0t-14 0" fill="#f0603f"/></svg>';
 
+const ICONS = {
+  light: '<path d="M20 14.5A8.5 8.5 0 0 1 9.5 4 8.5 8.5 0 1 0 20 14.5Z"/>',
+  dark: '<circle cx="12" cy="12" r="4.5"/><path d="M12 2v2.5M12 19.5V22M2 12h2.5M19.5 12H22M4.9 4.9l1.8 1.8M17.3 17.3l1.8 1.8M4.9 19.1l1.8-1.8M17.3 6.7l1.8-1.8"/>'
+};
+const themeButton = () => {
+  const label = theme() === 'dark' ? 'Switch to light mode' : 'Switch to dark mode';
+  return `<button class="theme" data-do="theme" aria-label="${label}" title="${label}"><svg viewBox="0 0 24 24" aria-hidden="true">${ICONS[theme()]}</svg></button>`;
+};
+
 function header() {
-  if (!S) return `<div class="wrap"><button class="logo" data-do="home">${LOGO}Kairos</button><div class="row right"><button data-do="signin">Sign in</button></div></div>`;
+  if (!S) return `<div class="wrap"><button class="logo" data-do="home">${LOGO}Kairos</button><div class="row right">${themeButton()}<button data-do="signin">Sign in</button></div></div>`;
   const page = pageOf(ui.tab);
   const account = ui.demo ? '<button data-do="leave-demo">Leave demo</button>' : '<button data-do="account">Account</button>';
   return `<div class="wrap"><button class="logo" data-do="go" data-value="today">${LOGO}Kairos</button>
     <nav aria-label="Main">${PAGES.map(([key, name]) => `<button data-do="go" data-value="${key}" ${page === key ? 'aria-current="page"' : ''}>${name}</button>`).join('')}</nav>
-    <div class="row right"><span id="save-status" class="small muted" role="status">${esc(saveStatus)}</span><button data-do="focus">Focus</button><button class="crisis" data-do="crisis">Crisis</button>${account}</div></div>`;
+    <div class="row right"><span id="save-status" class="small muted" role="status">${esc(saveStatus)}</span><button data-do="focus">Focus</button><button class="crisis" data-do="crisis">Crisis</button>${account}${themeButton()}</div></div>`;
 }
 
 /** `entering` plays the page's opening animation. Small updates skip it. */
@@ -152,6 +162,12 @@ const actions = {
   ...D.focusActions,
   ...D.crisisActions,
   home: () => render(true),
+  theme() {
+    switchTheme(() => {
+      $('#header').innerHTML = header();
+    });
+    $('[data-do=theme]').focus();
+  },
   retry: start,
   go({ value }) {
     ui.tab = value;
@@ -324,6 +340,7 @@ document.addEventListener('submit', async (e) => {
 });
 
 /* ---------- Keeping things current ---------- */
+startTheme(() => ($('#header').innerHTML = header()));
 $('#sky').innerHTML = SKY;
 new ResizeObserver(() => fitSky($('#sky'), $('#view'))).observe($('#view'));
 D.watchDialogs();

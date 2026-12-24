@@ -79,7 +79,7 @@ function today() {
   return `${top}
     <div class="card first"><h2>Next three days</h2><div class="days">${[0, 1, 2].map((d) => dayRow(d, a, blocks)).join('')}
       <div class="day axis"><span></span><div><span>6 AM</span><span>Noon</span><span>6 PM</span><span>12 AM</span></div></div></div>
-      <p class="small muted">The lower the sun above, the less spare time you have. Here, grey is free time, colour is planned work and the thin line is now.</p></div>
+      <p class="small muted">The lower the <span class="by-day">sun</span><span class="by-night">moon</span> above, the less spare time you have. Here, grey is free time, colour is planned work and the thin line is now.</p></div>
     <div class="card"><h2>Due next</h2>${next.join('') || '<p class="muted">Nothing is due.</p>'}</div>`;
 }
 

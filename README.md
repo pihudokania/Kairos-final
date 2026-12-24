@@ -24,6 +24,8 @@ The sky at the top of every page shows how much spare time you have. The lower t
 
 Finish a step or cut one, and the sun rises again.
 
+The button at the top right switches to dark mode, where a moon takes the sun's place: silver when you are on track, amber when it is tight and red when it is risky. Until you choose, Kairos follows your device.
+
 ## How the start time is worked out
 
 1. **Your pace.** Real time divided by guessed time, over finished steps with logged focus. It is used after three steps.
