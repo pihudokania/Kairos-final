@@ -3,7 +3,7 @@ import { HOUR, at, startOfDay, DAY } from './logic.js';
 
 export const $ = (selector) => document.querySelector(selector);
 export const esc = (value) => String(value).replace(/[&<>"']/g, (c) => `&#${c.charCodeAt(0)};`);
-export const COLOURS = ['#f0603f', '#138a7f', '#4a6fdc', '#c04f8b', '#b67c12', '#7a5cd0'];
+export const COLOURS = ['#dd5a45', '#23898d', '#5a6bc4', '#b9477f', '#c08320', '#7d569f'];
 
 export function duration(minutes) {
   const total = Math.round(minutes);
@@ -12,7 +12,8 @@ export function duration(minutes) {
   if (!h) return `${m}m`;
   return m ? `${h}h ${m}m` : `${h}h`;
 }
-export const clock = (t) => new Date(t).toLocaleTimeString('en-US', { hour: 'numeric', minute: '2-digit' });
+// The space before AM or PM must not break across lines.
+export const clock = (t) => new Date(t).toLocaleTimeString('en-US', { hour: 'numeric', minute: '2-digit' }).replace(/\s/g, '\u00a0');
 export const hourName = (h) => `${h % 12 || 12} ${h % 24 < 12 ? 'AM' : 'PM'}`;
 export function dayName(t) {
   const days = Math.round((startOfDay(t) - at(0)) / DAY);
@@ -31,6 +32,28 @@ export const bar = (percent, colour = '') =>
 export const dot = (mission) => `<i class="dot" style="background:${COLOURS[mission.c]}"></i>`;
 export const tabs = (action, items, current) =>
   `<div class="tabs">${items.map(([key, label]) => `<button data-do="${action}" data-value="${key}" aria-pressed="${key === current}">${label}</button>`).join('')}</div>`;
+
+/* ---------- The sky ----------
+   The app's main signal: the lower the sun, the less spare time is left.
+   In dark mode the same element is drawn as a moon.
+   mood is 'day' (on track), 'gold' (tight) or 'dusk' (risky or too late).
+   fall is 0 with the sun high, 1 on the horizon, and more once it has set. */
+export const SKY = `<div class="air day"></div><div class="air gold"></div><div class="air dusk"></div>
+  <div class="stars"></div><div class="sun"></div><div class="sea"><div class="air day"></div><div class="air gold"></div><div class="air dusk"></div>
+  <div class="glints">${'<i></i>'.repeat(6)}</div></div>`;
+export const moodOf = (load) => (load > 0.85 ? 'dusk' : load > 0.6 ? 'gold' : 'day'); // same limits as the status labels
+export function paintSky(sky, { mood, fall }, page = sky.parentElement) {
+  sky.style.setProperty('--fall', Math.max(0, Math.min(1.3, fall)).toFixed(3));
+  sky.dataset.mood = mood;
+  page.dataset.mood = mood;
+}
+/** Puts the horizon just above the first card, however long the text on the sky is. */
+export function fitSky(sky, content) {
+  const card = content.querySelector('.card');
+  if (!card) return sky.style.removeProperty('--horizon');
+  const top = card.getBoundingClientRect().top - sky.getBoundingClientRect().top;
+  sky.style.setProperty('--horizon', `${Math.max(150, Math.round(top - 26))}px`);
+}
 
 let toastTimer;
 export function toast(message, undo = false) {

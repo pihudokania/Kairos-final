@@ -1,9 +1,9 @@
 // Each function returns the HTML of one screen. Text typed by people goes through esc().
 import * as K from './logic.js';
 import { S } from './logic.js';
-import { bar, clock, COLOURS, dateLabel, dayName, dot, duration, esc, hourName, hoursBetween, tabs, when } from './ui.js';
+import { bar, clock, COLOURS, dateLabel, dayName, dot, duration, esc, hourName, hoursBetween, moodOf, tabs, when } from './ui.js';
 
-export const ui = { tab: 'today', filter: 'all', day: 0, delay: 0, open: new Set(), demo: false };
+export const ui = { tab: 'today', filter: 'all', day: 0, delay: 0, open: new Set(), demo: false, story: 14 };
 
 export const PAGES = [['today', 'Today'], ['missions', 'Missions'], ['plan', 'Plan'], ['progress', 'Progress']];
 const SUB = {
@@ -20,6 +20,19 @@ export function status(info) {
   return ['On track', 'good'];
 }
 
+/** Turns the state of all missions into a sky. */
+export function skyFor(a) {
+  if (a.late.length) return { mood: 'dusk', fall: 1.25 };
+  if (a.active.some((m) => a.info[m.id].overdue)) return { mood: 'dusk', fall: 1.1 };
+  const load = Math.max(0, ...a.upcoming.map((m) => a.info[m.id].load));
+  return { mood: moodOf(load), fall: load };
+}
+export function currentSky() {
+  if (!S) return storySky(ui.story);
+  if (ui.tab !== 'whatif') return skyFor(K.analyse());
+  return skyFor(K.analyse(Date.now() + ui.delay * K.HOUR));
+}
+
 const pick = (list, by) => list.slice().sort(by)[0];
 
 /* ---------- Today ---------- */
@@ -31,7 +44,7 @@ function advice(a) {
   }
   if (a.last) {
     const now = a.last.t - a.now < K.SLOT;
-    return { mission: a.last.mission, title: now ? 'Start now' : `Start by ${when(a.last.t)}`, text: `This is the last safe moment. ${now ? 'You need every free hour from here' : 'Begin later and something will miss its deadline'}. First up: ${esc(a.last.mission.n)}, due ${when(a.last.mission.due)}.` };
+    return { mission: a.last.mission, title: now ? 'Start now' : `Start by ${when(a.last.t)}`, wait: now ? '' : duration((a.last.t - a.now) / K.MIN), text: `${now ? 'You need every free hour from here' : 'Begin later and something will miss its deadline'}. First up: ${esc(a.last.mission.n)}, due ${when(a.last.mission.due)}.` };
   }
   if (overdue) return { mission: overdue, title: `${esc(overdue.n)} is overdue`, text: 'Finish it, or edit it in Missions to set a new deadline.' };
   return { title: "You're clear", text: 'No work is waiting. Add your next assignment to see when to start it.' };
@@ -50,11 +63,11 @@ function dayRow(offset, a, blocks) {
 
 function today() {
   const a = K.analyse();
-  const { mission, title, text } = advice(a);
+  const { mission, title, text, wait } = advice(a);
   const start = mission ? `<button class="main" data-do="focus" data-mission="${mission.id}" data-nudge="1">Start focus session</button>` : '';
-  const top = `<h1>${title}</h1><p class="lead">${text}</p><div class="row">${start}<button data-do="new" class="${mission ? '' : 'main'}">New mission</button></div>`;
+  const top = `<div class="hero"><h1>${title}</h1>${wait ? `<p class="wait"><b>${wait}</b> until you have to start</p>` : ''}<p class="lead">${text}</p><div class="row">${start}<button data-do="new" class="${mission ? '' : 'main'}">New mission</button></div></div>`;
   if (!S.M.length) {
-    return `<h1>Let's plan your first deadline</h1><p class="lead">Two quick things and Kairos can tell you exactly when to start.</p>
+    return `<div class="hero"><h1>Let's plan your first deadline</h1><p class="lead">Two quick things and Kairos can tell you exactly when to start.</p></div>
       <div class="card"><div class="item"><div><h3>Add an assignment</h3><p class="small muted">Its deadline, and roughly how long it will take.</p></div><button class="main" data-do="new">New mission</button></div>
       <div class="item"><div><h3>Check your free hours</h3><p class="small muted">We've guessed evenings and weekends. Change them to match your week.</p></div><button data-do="go" data-value="hours">Set hours</button></div></div>`;
   }
@@ -66,7 +79,7 @@ function today() {
   return `${top}
     <div class="card first"><h2>Next three days</h2><div class="days">${[0, 1, 2].map((d) => dayRow(d, a, blocks)).join('')}
       <div class="day axis"><span></span><div><span>6 AM</span><span>Noon</span><span>6 PM</span><span>12 AM</span></div></div></div>
-      <p class="small muted">Dark grey is free time, colour is planned work, the thin line is now.</p></div>
+      <p class="small muted">The lower the <span class="by-day">sun</span><span class="by-night">moon</span> above, the less spare time you have. Here, grey is free time, colour is planned work and the thin line is now.</p></div>
     <div class="card"><h2>Due next</h2>${next.join('') || '<p class="muted">Nothing is due.</p>'}</div>`;
 }
 
@@ -255,21 +268,47 @@ const VIEWS = { today, missions, plan: planDay, hours, whatif, progress, insight
 export function screen() {
   const sub = SUB[pageOf(ui.tab)];
   const demo = ui.demo ? '<p class="demo">You\'re trying the demo with sample data. Changes here aren\'t saved. <button class="link" data-do="signup">Create your account</button></p>' : '';
-  return `<div class="band"><i></i></div><div class="wrap">${demo}${sub ? tabs('go', sub, ui.tab) : '<div class="space"></div>'}${VIEWS[ui.tab]()}</div>`;
+  return `<div class="wrap">${demo}${sub ? tabs('go', sub, ui.tab) : '<div class="space"></div>'}${VIEWS[ui.tab]()}</div>`;
+}
+
+/* ---------- Landing page ----------
+   One essay, due at midnight, needing 4 hours. Visitors drag the start time. */
+const STORY = { open: 14, need: 4, due: 24 };
+const storyTime = (h) => (h === 24 ? 'midnight' : `${Math.floor(h) % 12 || 12}${h % 1 ? ':30' : ''} ${h < 12 ? 'AM' : 'PM'}`);
+const hoursText = (h) => `${h % 1 ? (h < 1 ? 'half an hour' : `${Math.floor(h)}½ hours`) : `${h} ${h === 1 ? 'hour' : 'hours'}`}`;
+export function storyResult(start) {
+  const spare = STORY.due - STORY.need - start;
+  if (spare > 0) return { title: `Done by ${storyTime(start + STORY.need)}`, text: `${hoursText(spare)} to spare.`, tone: 'good' };
+  if (spare === 0) return { title: 'Done at midnight', text: 'This is the last safe moment to start.', tone: 'warn' };
+  return { title: 'It no longer fits', text: `${hoursText(-spare)} of work left when time runs out.`, tone: 'bad' };
+}
+export function storySky(start) {
+  const load = STORY.need / Math.max(0.1, STORY.due - start);
+  return { mood: moodOf(load), fall: (start - STORY.open) / (STORY.due - STORY.need - STORY.open) };
+}
+export function storyHtml(start) {
+  const { title, text, tone } = storyResult(start);
+  return `<span class="muted">Start at ${storyTime(start)}</span><p class="big">${title}</p><p class="${tone}">${text[0].toUpperCase()}${text.slice(1)}</p>`;
 }
 
 export function landing() {
-  const feature = (title, text) => `<div class="card"><h2>${title}</h2><p>${text}</p></div>`;
-  return `<div class="band"><i></i></div><div class="wrap landing">
-    <h1>Know the last safe moment to start</h1>
+  const x = (h) => ((h - STORY.open) / (STORY.due - STORY.open)) * 100;
+  const evening = (name, start, note, tone) => `<div class="evening"><h3>${name}</h3><div class="track"><i class="work" style="left:${x(start)}%;width:${x(24) - x(start)}%"></i></div><p class="${tone}">${note}</p></div>`;
+  const feature = (title, text) => `<div><h3>${title}</h3><p class="muted">${text}</p></div>`;
+  return `<div class="wrap landing">
+    <div class="hero"><h1>Know the last safe moment to start</h1>
     <p class="lead">Kairos compares the work you have left with the hours you're really free, then tells you exactly when to begin.</p>
-    <div class="row"><button class="main" data-do="signup">Create free account</button><button data-do="demo">Try the demo</button></div>
-    <div class="card first"><div class="example"><span class="muted">For example</span><p class="big">Start by 8:15 PM today</p>${bar(82)}<p class="muted">7h 45m of work, 9h 30m free before the deadline</p></div></div>
-    <div class="features">
+    <div class="row"><button class="main" data-do="signup">Create free account</button><button data-do="demo">Try the demo</button></div></div>
+    <section class="card story"><div><h2>An essay is due at midnight</h2><p class="muted">It needs 4 hours. Drag to put it off.</p></div>
+      <div id="story-result" aria-live="polite">${storyHtml(ui.story)}</div>
+      <div class="story-slider"><input type="range" id="story" min="14" max="24" step="0.5" value="${ui.story}" aria-label="When you start the essay"><div class="row between small muted"><span>2 PM</span><span>Midnight</span></div></div></section>
+    <section class="split"><div><h2 class="big">Same evening, two endings</h2><p class="lead">A reminder tells you the essay is due at midnight. By the time that feels urgent, it's too late to finish.</p></div>
+      <div>${evening('Reminded at 10 PM', 22, 'Only 2 of the 4 hours fit.', 'bad')}${evening('Told to start by 8 PM', 20, 'All 4 hours fit.', 'good')}<div class="row between small muted"><span>2 PM</span><span>Midnight</span></div></div></section>
+    <section class="features">
       ${feature('Plans around your week', 'Mark your free hours once. Every assignment is fitted into them, earliest deadline first.')}
-      ${feature('Shows the cost of waiting', 'Drag a slider to delay your start and see which deadlines you would miss.')}
+      ${feature('Shows the cost of waiting', 'Delay your start and see exactly which deadlines you would miss.')}
       ${feature('Helps when it gets tight', 'Crisis mode shows what to finish and what to cut in the time you have.')}
       ${feature('Learns your real pace', 'Focus sessions compare your guesses with real time, so later plans get better.')}
-    </div>
+    </section>
     <p class="muted closing">Kairos is an ancient Greek word for the right moment.</p></div>`;
 }

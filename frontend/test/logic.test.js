@@ -1,6 +1,7 @@
 import { test, beforeEach } from 'node:test';
 import assert from 'node:assert/strict';
 import * as K from '../src/logic.js';
+import { skyFor, storyResult, storySky } from '../src/views.js';
 
 const step = (id, est, extra = {}) => ({ id, n: id, est, core: 1, done: 0, skip: 0, ...extra });
 const mission = (id, due, subs) => ({ id, n: id, pr: 'medium', due, c: 0, subs });
@@ -88,4 +89,22 @@ test('level and streak', () => {
   assert.equal(K.streak(), 3);
   assert.equal(K.xp(), 150);
   assert.equal(K.level(), 2);
+});
+
+test('the landing page example adds up', () => {
+  assert.equal(storyResult(18).title, 'Done by 10 PM');
+  assert.equal(storyResult(18).text, '2 hours to spare.');
+  assert.equal(storyResult(20).tone, 'warn');
+  assert.equal(storyResult(21.5).text, '1½ hours of work left when time runs out.');
+  assert.deepEqual([14, 18, 21].map((h) => storySky(h).mood), ['day', 'gold', 'dusk']);
+});
+
+test('the sky follows how much spare time is left', () => {
+  assert.equal(skyFor(K.analyse(now)).mood, 'day');
+  K.S.M = [mission('a', K.at(1), [step('s', 120)])]; // 2 of 4 free hours
+  assert.deepEqual(skyFor(K.analyse(now)), { mood: 'day', fall: 0.5 });
+  K.S.M[0].subs[0].est = 180;
+  assert.equal(skyFor(K.analyse(now)).mood, 'gold');
+  K.S.M[0].subs[0].est = 300;
+  assert.equal(skyFor(K.analyse(now)).mood, 'dusk');
 });
