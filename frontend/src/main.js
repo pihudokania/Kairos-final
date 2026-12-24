@@ -4,9 +4,9 @@ import { S, setState } from './logic.js';
 import { api, hasToken, setToken } from './api.js';
 import * as sync from './sync.js';
 import { sampleState } from './sample.js';
-import { landing, pageOf, PAGES, screen, ui, whatifLabel, whatifResult } from './views.js';
+import { currentSky, landing, pageOf, PAGES, screen, storyHtml, ui, whatifLabel, whatifResult } from './views.js';
 import * as D from './dialogs.js';
-import { $, confetti, esc, hideToast, toast } from './ui.js';
+import { $, confetti, esc, fitSky, hideToast, paintSky, SKY, toast } from './ui.js';
 
 let user = null;
 let saveStatus = '';
@@ -31,7 +31,35 @@ function render(entering = false) {
   $('#view').innerHTML = S ? screen() : landing();
   if ($('#delay-label')) $('#delay-label').textContent = whatifLabel();
   $('#view').classList.toggle('enter', entering === true);
+  document.body.dataset.page = $('#view').dataset.page;
+  paintSky($('#sky'), currentSky());
+  fitSky($('#sky'), $('#view'));
 }
+
+/* ---------- Landing page story ---------- */
+let storyTimer;
+function setStory(hour) {
+  ui.story = hour;
+  $('#story-result').innerHTML = storyHtml(hour);
+  paintSky($('#sky'), currentSky());
+}
+/** Plays the evening once, then rests at golden hour. Any touch stops it. */
+function playStory() {
+  clearInterval(storyTimer);
+  if (matchMedia('(prefers-reduced-motion: reduce)').matches) return;
+  const hours = [];
+  for (let h = 14.5; h <= 22; h += 0.5) hours.push(h);
+  hours.push(22, 22, 22, 20, 18);
+  storyTimer = setInterval(() => {
+    const hour = hours.shift();
+    if (!hour || !$('#story')) return clearInterval(storyTimer);
+    if (document.hidden) return hours.unshift(hour);
+    if (hour === ui.story) return;
+    $('#story').value = hour;
+    setStory(hour);
+  }, 480);
+}
+for (const type of ['pointerdown', 'keydown']) document.addEventListener(type, () => clearInterval(storyTimer));
 
 function showStatus(text) {
   saveStatus = text;
@@ -92,14 +120,17 @@ async function enter(account) {
 
 function showWaiting() {
   $('#header').innerHTML = `<div class="wrap"><span class="logo">${LOGO}Kairos</span></div>`;
-  $('#view').innerHTML = '<div class="band"></div><div class="wrap loading"><h1>Opening your plan</h1><p class="lead" id="wait-note"></p></div>';
+  $('#view').innerHTML = '<div class="wrap loading"><h1>Opening your plan</h1><p class="lead" id="wait-note"></p></div>';
   return setTimeout(() => {
     if ($('#wait-note')) $('#wait-note').textContent = 'The server is waking up. This can take up to a minute.';
   }, 3000);
 }
 
 async function start() {
-  if (!hasToken()) return render(true);
+  if (!hasToken()) {
+    render(true);
+    return playStory();
+  }
   const note = showWaiting();
   try {
     const { user: account } = await api('GET', '/auth/me');
@@ -109,7 +140,7 @@ async function start() {
       setToken(null);
       return render();
     }
-    $('#view').innerHTML = `<div class="band"></div><div class="wrap loading"><h1>Kairos couldn't open your plan</h1><p class="lead">${esc(err.message)}</p><button class="main" data-do="retry">Try again</button></div>`;
+    $('#view').innerHTML = `<div class="wrap loading"><h1>Kairos couldn't open your plan</h1><p class="lead">${esc(err.message)}</p><button class="main" data-do="retry">Try again</button></div>`;
   } finally {
     clearTimeout(note);
   }
@@ -234,10 +265,12 @@ document.addEventListener('input', (e) => {
   if (e.target.id === 'mission-hours') D.fillTemplate();
   if (e.target.id === 'mission-steps') D.markStepsTyped();
   if (e.target.id === 'crisis-time') D.setCrisisTime(e.target.value);
+  if (e.target.id === 'story') setStory(Number(e.target.value));
   if (e.target.id === 'delay') {
     ui.delay = Number(e.target.value);
     $('#delay-label').textContent = whatifLabel();
     $('#delay-result').innerHTML = whatifResult();
+    paintSky($('#sky'), currentSky());
   }
 });
 document.addEventListener('toggle', (e) => {
@@ -291,6 +324,8 @@ document.addEventListener('submit', async (e) => {
 });
 
 /* ---------- Keeping things current ---------- */
+$('#sky').innerHTML = SKY;
+new ResizeObserver(() => fitSky($('#sky'), $('#view'))).observe($('#view'));
 D.watchDialogs();
 // The message bar must not vanish with the dialog it was shown in.
 for (const d of document.querySelectorAll('dialog')) d.addEventListener('close', () => document.body.append($('#toast')));

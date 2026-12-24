@@ -1,7 +1,7 @@
 // The pop-ups: focus timer, crisis planner, mission form and account.
 import * as K from './logic.js';
 import { S } from './logic.js';
-import { $, confetti, duration, esc, toast, when } from './ui.js';
+import { $, confetti, duration, esc, fitSky, paintSky, SKY, toast, when } from './ui.js';
 import { api } from './api.js';
 import { ui } from './views.js';
 
@@ -47,7 +47,7 @@ export function restoreFocus() {
 function showFocus() {
   const option = (m, id, name) => `<option value="${m.id}|${id}" ${m.id === focus.mission && id === focus.step ? 'selected' : ''}>${name}</option>`;
   const groups = K.activeMissions().map((m) => `<optgroup label="${esc(m.n)}">${m.subs.filter((u) => !u.done && !u.skip).map((u) => option(m, u.id, esc(u.n))).join('') || option(m, '', 'Wrap up')}</optgroup>`);
-  $('#focus').innerHTML = `<svg aria-hidden="true"><circle id="sun" cx="50%" r="80"/><rect class="ground" y="66%" width="100%" height="34%"/><rect class="horizon" y="66%" width="100%" height="1"/></svg>
+  $('#focus').innerHTML = `<div class="sky" aria-hidden="true">${SKY}</div>
     <div class="focus-page"><div class="row between"><button class="link" data-do="focus-exit">Exit without saving</button>${ui.demo ? '<button class="link" data-do="focus-speed">Speed up 60x (demo only)</button>' : ''}</div>
     <div class="clock-area"><div class="clock" id="clock" role="timer"></div><div class="tabs flat">${[15, 25, 50].map((n) => `<button data-do="focus-length" data-value="${n}">${n} min</button>`).join('')}</div></div>
     <div class="focus-controls"><label for="focus-step">Working on</label><select id="focus-step">${groups.join('')}</select>
@@ -75,7 +75,7 @@ function tick() {
   document.title = focus.since ? `${text} Kairos` : 'Kairos';
   $('#focus-toggle').textContent = focus.since ? 'Pause' : used ? 'Resume' : 'Start';
   $('#focus-toggle').disabled = used >= total;
-  $('#sun').setAttribute('cy', `${56 + (used / total) * 20}%`);
+  paintSky($('#focus .sky'), { mood: used / total > 0.8 ? 'dusk' : used / total > 0.4 ? 'gold' : 'day', fall: (used / total) * 1.25 });
   for (const b of document.querySelectorAll('[data-do=focus-length]')) b.setAttribute('aria-pressed', Number(b.dataset.value) === focus.minutes);
 }
 
@@ -146,12 +146,13 @@ export function openCrisis() {
   // Free time before the deadline, minus work that is due even earlier.
   const minutes = info.overdue ? K.freeSlots(a.now, a.now + K.DAY).length * 15 : Math.max(0, info.free - (info.need - own));
   crisis = { mission: mission.id, minutes, max: Math.max(minutes, own, 60) };
-  $('#crisis').innerHTML = `<div class="wrap crisis-page"><div class="row between"><b>Crisis mode</b><button data-do="crisis-exit">Exit</button></div>
-    <h1>${esc(mission.n)}</h1><p class="lead">${info.overdue ? 'Overdue since' : 'Due'} ${when(mission.due)}</p><div class="clock bad" id="countdown" role="timer"></div>
+  $('#crisis').innerHTML = `<div class="sky" aria-hidden="true">${SKY}</div><div class="wrap crisis-page"><div class="row between"><b>Crisis mode</b><button data-do="crisis-exit">Exit</button></div>
+    <h1>${esc(mission.n)}</h1><p class="lead">${info.overdue ? 'Overdue since' : 'Due'} ${when(mission.due)}</p><div class="clock" id="countdown" role="timer"></div>
     <label for="crisis-time" id="crisis-label"></label><input type="range" id="crisis-time" min="0" max="${crisis.max}" step="15" value="${minutes}"><div class="card" id="crisis-plan"></div></div>`;
   showCrisisPlan();
   showCountdown();
   $('#crisis').showModal();
+  fitSky($('#crisis .sky'), $('#crisis'));
   clearInterval(countdown);
   countdown = setInterval(showCountdown, 1000);
 }
@@ -164,6 +165,9 @@ export function setCrisisTime(value) {
 function showCrisisPlan() {
   const { steps, keep, spare, requiredFit } = K.triage(crisisMission(), crisis.minutes);
   const cut = steps.length - keep.size;
+  const needed = steps.reduce((sum, u) => sum + K.timeLeft(u), 0);
+  const load = crisis.minutes ? needed / crisis.minutes : 9;
+  paintSky($('#crisis .sky'), { mood: 'dusk', fall: cut ? 1.2 : Math.max(0.6, load) });
   $('#crisis-label').textContent = `Time you really have: ${duration(crisis.minutes)}. Drag it down if that's too hopeful.`;
   $('#crisis-plan').innerHTML = `<h2>${cut ? `Do ${keep.size} ${keep.size === 1 ? 'step' : 'steps'}, cut ${cut}` : `Everything fits, with ${duration(spare)} spare`}</h2>
     ${steps.map((u) => `<div class="item ${keep.has(u.id) ? '' : 'cut'}"><div>${esc(u.n)}${u.core ? '' : ' (optional)'}</div><b>${duration(K.timeLeft(u))}</b></div>`).join('')}
@@ -272,7 +276,7 @@ export function submitMission(form) {
 
 /* ---------- Celebrations ---------- */
 function celebrate(title, text) {
-  $('#popup').innerHTML = `<div class="party"><div class="party-sun"></div><h2>${title}</h2><p>${text}</p><button class="main" data-do="popup-close">Nice</button></div>`;
+  $('#popup').innerHTML = `<div class="party"><div class="sunrise"><div class="sun"></div><div class="sea"></div></div><h2>${title}</h2><p>${text}</p><button class="main" data-do="popup-close">Nice</button></div>`;
   if (!$('#popup').open) $('#popup').showModal();
   confetti();
 }

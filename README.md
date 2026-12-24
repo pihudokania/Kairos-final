@@ -12,6 +12,18 @@ Kairos tells students the **last safe moment to start** their work. It compares 
 - **Crisis mode:** what to finish and what to cut in the time you have
 - **Accounts:** email and password sign-in, with separate data for each person. The demo needs no account.
 
+## What the sky means
+
+The sky at the top of every page shows how much spare time you have. The lower the sun, the less is left.
+
+| Sky | Meaning |
+|---|---|
+| Morning blue | On track: up to 60% of your free time is needed |
+| Golden | Tight: 60% to 85% |
+| Dusk | Risky, too much work, or overdue: more than 85% |
+
+Finish a step or cut one, and the sun rises again.
+
 ## How the start time is worked out
 
 1. **Your pace.** Real time divided by guessed time, over finished steps with logged focus. It is used after three steps.
